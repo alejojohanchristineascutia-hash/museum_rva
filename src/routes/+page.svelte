@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import { Canvas } from '@threlte/core';
 	import { onMount } from 'svelte';
 	import { ACESFilmicToneMapping } from 'three';
@@ -17,6 +18,12 @@
 	let fullscreenAvailable = $state(false);
 	let fullscreen = $state(false);
 	let fullscreenMessage = $state('');
+	const musicVolume = 0.1;
+	let music = $state<HTMLAudioElement>();
+	let musicPlaying = $state(false);
+	let musicMessage = $state('');
+	let musicContext: AudioContext | undefined;
+	let musicStarted = false;
 	let roomIndex = $state(0);
 	let stop = $state(0);
 	let arrival = $state<HallEnd>('entrance');
@@ -55,7 +62,11 @@
 			fullscreenMessage = '';
 		};
 		document.addEventListener('fullscreenchange', updateFullscreen);
-		return () => document.removeEventListener('fullscreenchange', updateFullscreen);
+		return () => {
+			document.removeEventListener('fullscreenchange', updateFullscreen);
+			music?.pause();
+			void musicContext?.close().catch(() => {});
+		};
 	});
 
 	async function toggleFullscreen() {
@@ -67,6 +78,36 @@
 		} catch {
 			fullscreenMessage = 'Use your browser’s fullscreen command.';
 		}
+	}
+
+	function playMusic() {
+		if (!music) return;
+		musicStarted = true;
+		musicMessage = '';
+		if (!musicContext && typeof AudioContext === 'function') {
+			// A gain node keeps the level low on devices that ignore the element's volume.
+			musicContext = new AudioContext();
+			const gain = musicContext.createGain();
+			gain.gain.value = musicVolume;
+			musicContext.createMediaElementSource(music).connect(gain).connect(musicContext.destination);
+		} else if (!musicContext) {
+			music.volume = musicVolume;
+		}
+		void musicContext?.resume().catch(() => {});
+		void music.play().catch((error: DOMException) => {
+			if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+				musicMessage = 'Background music is unavailable.';
+			}
+		});
+	}
+
+	function startMusicOnFirstClick() {
+		if (!musicStarted) playMusic();
+	}
+
+	function toggleMusic() {
+		if (music && !music.paused) music.pause();
+		else playMusic();
 	}
 
 	function adjacentIndex(end: HallEnd) {
@@ -153,7 +194,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleInspectKeys} />
+<svelte:window onkeydown={handleInspectKeys} onclick={startMusicOnFirstClick} />
 
 <svelte:head>
 	<title>RVA Museum · {room.name}</title>
@@ -162,6 +203,8 @@
 </svelte:head>
 
 <main class="museum" class:inspecting={Boolean(inspection)} bind:this={museum} style:--stage-color={room.background}>
+	<audio src={asset('audio/ang-pasko-ay-sumapit.mp3')} loop preload="none"
+		bind:this={music} onplay={() => (musicPlaying = true)} onpause={() => (musicPlaying = false)}></audio>
 	<header class="masthead" inert={inspection !== null}>
 		<div class="brand glass">
 			<span class="brand-mark" aria-hidden="true"><i></i></span>
@@ -183,6 +226,10 @@
 					<span class="grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
 					<span class="catalogue-label">{browseLabel}</span>
 				</button>
+				<button type="button" class="music" aria-label="Background music" aria-pressed={musicPlaying}
+					title={musicPlaying ? 'Pause music' : 'Play music'} onclick={toggleMusic}>
+					<span aria-hidden="true">♫</span>
+				</button>
 				{#if fullscreenAvailable}
 					<button type="button" class="fullscreen"
 						aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
@@ -194,8 +241,8 @@
 					</button>
 				{/if}
 			</div>
-			{#if fullscreenMessage}
-				<p class="tool-notice glass" role="status">{fullscreenMessage}</p>
+			{#if fullscreenMessage || musicMessage}
+				<p class="tool-notice glass" role="status">{fullscreenMessage || musicMessage}</p>
 			{/if}
 		</div>
 	</header>
@@ -419,6 +466,8 @@
 
 	.tools button:hover, .walk button:not(.walk-forward):hover:not(:disabled) { background: #fff1d51f; }
 	.tools button:focus-visible, .walk button:focus-visible { outline: 2px solid #f6dfaf; outline-offset: 1px; }
+	.tools .music { width: 2.65rem; padding: 0; font-size: 1.2rem; }
+	.tools .music[aria-pressed='false'] { color: #fff1d599; }
 	.tools .fullscreen { position: relative; width: 2.65rem; margin-left: 0.3rem; padding: 0; }
 	.fullscreen::before {
 		position: absolute;
