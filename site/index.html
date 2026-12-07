@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEC 22.4-READING VISUAL ARTS · from physical to digital</title>
+<link rel="stylesheet" href="./museum.css">
+</head>
+<body>
+<main id="view" aria-label="First-person 3D gallery"></main>
+<header class="hud">
+  <div><h1 id="title">3D Museum</h1><p id="progress"></p></div>
+  <nav aria-label="Museum navigation">
+    <select id="time-of-day" aria-label="Time of day" hidden>
+      <option value="day">Day</option>
+      <option value="noon">Noon</option>
+      <option value="night" selected>Night</option>
+    </select>
+    <button id="sound-toggle" type="button" aria-label="Audio" aria-pressed="false" title="Enable audio" hidden>
+      <span class="hud-icon audio-icon" aria-hidden="true">♪</span>
+    </button>
+    <button id="lobby-button" type="button" aria-label="Lobby" title="Lobby" hidden>
+      <span class="hud-icon home-icon" aria-hidden="true">⌂</span>
+    </button>
+    <button id="map-button" type="button" aria-label="Map" aria-haspopup="dialog" title="Map" hidden>
+      <span class="hud-icon folded-map-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+    <button id="directory-button" type="button" aria-label="Exhibits" aria-haspopup="dialog" title="Exhibits" disabled>
+      <span class="hud-icon exhibits-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+  </nav>
+</header>
+<section id="startup" aria-labelledby="startup-title" role="status">
+  <h2 id="startup-title">Starting the museum</h2>
+  <p id="startup-message">If this stays on screen, open the museum with the Windows launcher or visit the published site.</p>
+</section>
+<div id="reticle" aria-hidden="true"></div>
+<div id="prompt" role="status"></div>
+<div class="visitor-controls" id="visitor-controls" hidden>
+  <div class="movement-controls">
+    <div id="movement-pad" class="movement-pad" aria-hidden="true" title="Drag to move">
+      <i></i>
+    </div>
+    <span class="keyboard-movement"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span>
+  </div>
+  <div class="walk-controls">
+    <nav class="walk-bar" aria-label="Walking controls">
+      <button id="turn-around" type="button">Turn around</button>
+      <button id="walk-back" type="button">Back</button>
+      <div class="walk-location"><span>Current location</span><strong id="walk-location">Front Plaza</strong></div>
+      <button id="walk-forward" type="button">Walk forward</button>
+    </nav>
+  </div>
+  <div class="touch-actions" id="touch-actions" hidden>
+    <button data-move="ShiftLeft" aria-label="Hold to sprint" title="Hold to sprint"><span aria-hidden="true">⇈</span></button>
+    <button id="touch-open" aria-label="Interact" title="Interact"><span aria-hidden="true">✦</span></button>
+  </div>
+</div>
+<aside id="route-guide" hidden aria-label="Walking directions">
+  <span id="route-arrow" aria-hidden="true">↑</span>
+  <div><strong id="route-destination"></strong><p id="route-instruction" role="status"></p></div>
+  <button id="route-cancel" aria-label="Stop walking directions">×</button>
+</aside>
+<p id="tour-status" role="status" hidden></p>
+<aside id="voice-caption" role="status" aria-live="polite" hidden>
+  <span id="voice-name"></span><p id="voice-text" lang="fil"></p>
+</aside>
+<footer id="guide"></footer>
+<dialog id="welcome" aria-labelledby="welcome-title" open>
+  <div class="opening-content">
+    <div class="opening-ornament" aria-hidden="true"><i></i><b></b><i></i></div>
+    <p class="opening-course">GEC 22.4-READING VISUAL ARTS</p>
+    <h1 id="welcome-title">“from physical to digital”</h1>
+    <p class="opening-credit">online arts exhibition by <strong>BS-Meteorology-4</strong></p>
+    <button id="enter" disabled>Enter exhibition</button>
+    <button id="browse" hidden>Browse exhibits</button>
+    <p id="welcome-help" role="status">Preparing the exhibition…</p>
+  </div>
+</dialog>
+<dialog id="museum-map" aria-labelledby="map-title">
+  <div class="dialog-bar">
+    <h2 id="map-title">Museum map</h2>
+    <button type="button" data-close aria-label="Close map">Close</button>
+  </div>
+  <div class="map-controls">
+    <div role="group" aria-label="Map floor">
+      <button type="button" data-map-floor="0" aria-pressed="true">Ground floor</button>
+      <button type="button" data-map-floor="1" aria-pressed="false">Second floor</button>
+    </div>
+    <p id="map-location" role="status"></p>
+    <p>Choose a destination on the map to go there.</p>
+  </div>
+  <div id="map-plan" class="map-plan">
+    <canvas id="map-canvas" aria-label="Architectural plan of the museum" aria-describedby="map-galleries"></canvas>
+    <div id="map-destinations" role="group" aria-label="Map destinations"></div>
+    <span class="map-compass" aria-hidden="true">↑<small>N</small></span>
+  </div>
+  <p id="map-galleries" class="screen-reader-text"></p>
+</dialog>
+<dialog id="directory" aria-labelledby="directory-title">
+  <div class="dialog-bar">
+    <h2 id="directory-title">Map &amp; exhibits</h2>
+    <button data-close aria-label="Close exhibits">Close</button>
+  </div>
+  <p id="directory-location"></p>
+  <div id="floor-plans"></div>
+  <div class="exhibit-picker">
+    <label for="rooms">Gallery</label>
+    <select id="rooms"></select>
+    <button id="visit">Start walking route</button>
+  </div>
+  <div id="exhibits"></div>
+</dialog>
+<dialog id="newsletter-reader" aria-labelledby="newsletter-title">
+  <div class="dialog-bar">
+    <div>
+      <h2 id="newsletter-title">Choose a newsletter</h2>
+    </div>
+    <div class="book-actions">
+      <button type="button" id="newsletter-choose" hidden>Choose another book</button>
+      <button type="button" id="newsletter-info" class="book-icon" aria-label="Book details" aria-controls="newsletter-details" aria-expanded="false" title="Book details" hidden><span aria-hidden="true">ⓘ</span></button>
+      <button type="button" class="book-icon" data-close aria-label="Close newsletter" title="Close newsletter"><span aria-hidden="true">×</span></button>
+    </div>
+  </div>
+  <aside id="newsletter-details" aria-label="About this newsletter" hidden>
+    <p id="newsletter-credit"></p>
+    <p id="newsletter-caption"></p>
+  </aside>
+  <div id="newsletter-shelf" aria-label="Newsletter books"></div>
+  <div id="newsletter-reading" hidden>
+    <p id="newsletter-page-error" role="status"></p>
+    <div id="newsletter-page" tabindex="0" aria-label="Book spread">
+      <div id="newsletter-book" class="is-closed">
+        <div class="book-paper book-left" id="newsletter-left"></div>
+        <div class="book-paper book-right" id="newsletter-right"></div>
+        <button type="button" class="book-corner corner-left" id="newsletter-turn-left" aria-label="Turn left page">‹</button>
+        <button type="button" class="book-corner corner-right" id="newsletter-turn-right" aria-label="Open cover">›</button>
+      </div>
+    </div>
+    <nav class="newsletter-pagination" aria-label="Book pages">
+      <button type="button" id="newsletter-previous">← Previous</button>
+      <span id="newsletter-page-status" role="status"></span>
+      <button type="button" id="newsletter-next">Open book</button>
+      <button type="button" id="newsletter-zoom" aria-pressed="false">Zoom</button>
+    </nav>
+  </div>
+</dialog>
+<dialog id="artwork" aria-labelledby="art-title">
+  <div class="dialog-bar">
+    <h2 id="art-title"></h2>
+    <button data-close aria-label="Close exhibit">Close</button>
+  </div>
+  <p id="art-origin"></p>
+  <p id="art-error" role="status"></p>
+  <img id="art-image" alt="">
+  <a id="original" target="_blank" rel="noopener">Open full-resolution PNG ↗</a>
+</dialog>
+<dialog id="place-card" aria-labelledby="place-title">
+  <div class="dialog-bar">
+    <h2 id="place-title"></h2>
+    <button data-close aria-label="Close information">Close</button>
+  </div>
+  <p id="place-body"></p>
+  <button id="place-action" hidden></button>
+</dialog>
+<dialog id="weather-station" aria-labelledby="weather-title">
+  <div class="dialog-bar"><h2 id="weather-title">Weather Station</h2><button data-close>Close</button></div>
+  <p>A weather balloon carries a radiosonde that measures temperature, humidity, and pressure as it rises. Choose a sample wind and watch where it carries the balloon.</p>
+  <div class="mode-choices">
+    <label for="weather-wind">Simulated wind</label>
+    <select id="weather-wind">
+      <option value="amihan">Amihan · from the northeast</option>
+      <option value="habagat">Habagat · from the southwest</option>
+      <option value="easterly">Easterly · from the east</option>
+    </select>
+    <button id="launch-weather-balloon" type="button">Launch weather balloon</button>
+    <button id="open-weather-radar" type="button" aria-haspopup="dialog">View radar monitors</button>
+  </div>
+  <p id="weather-report" role="status"></p>
+</dialog>
+<dialog id="weather-radar" aria-labelledby="radar-title">
+  <div class="dialog-bar"><h2 id="radar-title">Weather Radar</h2><button data-close>Close</button></div>
+  <p>Simulated reflectivity in dBZ. The dashed A–B line marks the path of the vertical cross section.</p>
+  <div class="mode-choices">
+    <canvas id="radar-plan" width="440" height="290" style="max-width:100%;height:auto" role="img"
+      aria-label="Low-level radar reflectivity with range rings and three storm cells"></canvas>
+    <canvas id="radar-section" width="440" height="290" style="max-width:100%;height:auto" role="img"
+      aria-label="West-to-east cross section showing the tallest and strongest storm cell near the middle"></canvas>
+  </div>
+</dialog>
+<noscript>Enable JavaScript to explore the museum.</noscript>
+<script>
+  const startupTitle = document.getElementById("startup-title");
+  const startupMessage = document.getElementById("startup-message");
+  if (location.protocol === "file:") {
+    document.getElementById("welcome").close();
+    startupTitle.textContent = "Open the museum with Launch_Museum.cmd";
+    startupMessage.textContent =
+      "Go back to the export folder and double-click Launch_Museum.cmd. Its browser tab opens the museum at a local web address.";
+  } else {
+    const museum = document.createElement("script");
+    museum.type = "module";
+    museum.src = "./museum.js";
+    museum.addEventListener("error", () => {
+      document.getElementById("welcome").close();
+      startupTitle.textContent = "The museum files could not load";
+      startupMessage.textContent =
+        "For a local visit, run Launch_Museum.cmd. If this is a published page, upload the complete Museum_Website.zip.";
+    });
+    document.head.append(museum);
+  }
+</script>
+</body>
+</html>
